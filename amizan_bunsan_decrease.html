@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分散減らし目、どこでする？｜分散減らし目の計算と図</title>
+<meta name="description" content="分散減らし目の計算ツール。「何目から何目に」減らすかを入れると、2目一度の位置を均等に割り振って計算し、図にします。平編み・輪編みに対応。">
+<style>
+  :root {
+    color-scheme: light;
+    --y: #ffe600;
+    --ink: #111111;
+    --paper: #ffffff;
+    --sub: #555555;
+    --error: #8a1007;
+    --shadow: #b5b5b5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+    font-size: 18px;
+    line-height: 1.7;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 18px 16px 48px; }
+
+  .hero { margin: 4px 6px 22px 0; padding: 22px 0 20px; border-bottom: 3px solid var(--ink); }
+  .eyebrow {
+    display: inline-block; margin: 0; background: #333; color: #fff;
+    font-size: 13px; font-weight: 700; letter-spacing: .1em; padding: 1px 10px;
+  }
+  h1 {
+    margin: 10px 0 0;
+    font-size: clamp(20px, 6.4vw, 27px);
+    line-height: 1.4;
+    font-weight: 900;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .mark { background: linear-gradient(transparent 50%, var(--y) 50%, var(--y) 92%, transparent 92%); padding: 0 4px; margin: 0 -4px; }
+  .lead { color: #333; font-size: 16px; margin: 0 0 20px; }
+
+  section {
+    background: var(--paper);
+    border: 3px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--shadow);
+    margin: 0 6px 24px 0;
+    padding: 18px 16px;
+  }
+  h2 { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 800; margin: 0 0 6px; }
+  .badge {
+    flex: none; min-width: 30px; height: 30px; padding: 0 6px;
+    background: var(--y); color: var(--ink); border: 2px solid var(--ink);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 900;
+  }
+  .hint { color: var(--sub); font-size: 15px; margin: 0 0 12px; }
+  label.field { display: block; font-size: 17px; font-weight: 700; margin-top: 14px; }
+  .input-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  input[type="text"] {
+    flex: 1; min-width: 0; height: 54px;
+    font-size: 24px; padding: 0 14px;
+    border: 3px solid var(--ink); border-radius: 0;
+    background: var(--paper); color: var(--ink);
+  }
+  input[type="text"]:focus { outline: none; box-shadow: 0 0 0 5px var(--y); }
+  .unit { font-size: 20px; font-weight: 700; min-width: 1.6em; }
+  .toggle { display: flex; gap: 8px; margin-top: 8px; }
+  .toggle button {
+    flex: 1; min-height: 56px; font-size: 18px; line-height: 1.3; padding: 6px 2px; white-space: nowrap;
+    border: 3px solid var(--ink); border-radius: 0;
+    background: var(--paper); color: var(--ink); cursor: pointer;
+  }
+  .toggle button[aria-pressed="true"] { background: var(--y); font-weight: 800; }
+  .explain { color: #333; font-size: 16px; margin: 14px 0 0; }
+  .diffline { margin: 14px 0 0; font-size: 18px; font-weight: 800; min-height: 1.7em; }
+  .diffline.err { color: var(--error); }
+
+  #result { background: var(--y); }
+  #result .badge { background: var(--ink); color: #fff; }
+  #result .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed rgba(0,0,0,.5); }
+  #result .row span:first-child { color: #333; }
+  #result .big { font-size: 20px; font-weight: 900; margin: 2px 0 6px; }
+  .steps { background: var(--paper); border: 2px solid var(--ink); padding: 10px 12px; font-size: 16px; margin-top: 12px; }
+  .steps p { margin: 2px 0; }
+  .steps .ttl { font-weight: 800; }
+  .msg { color: #222; margin: 0; }
+  .error { color: var(--error); font-weight: 700; margin: 0; }
+  .notes { font-size: 15px; color: #333; padding-left: 1.2em; margin: 0; }
+  .notes li { margin-bottom: 6px; }
+  .notes strong { font-weight: 800; color: var(--ink); background: linear-gradient(transparent 55%, var(--y) 55%); }
+  .wavy { text-decoration: underline wavy var(--ink); -webkit-text-decoration: underline wavy var(--ink); text-underline-offset: 4px; }
+  .clear {
+    width: 100%; height: 52px; font-size: 17px; font-weight: 700; margin: 4px 0 0;
+    border: 3px solid var(--ink); border-radius: 0;
+    background: var(--paper); color: var(--ink); cursor: pointer;
+  }
+  .home-link { display:inline-block; margin:0 0 6px; padding:12px 0 0; font-size:15px; line-height:1.35; font-weight:700; color:var(--ink); text-decoration:none; border-bottom:3px solid var(--y); }
+  .home-link:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+  .fine { font-size: 13px; line-height: 1.7; color: var(--sub); margin: 22px 2px 0; }
+  .foot-stripe { height: 15px; margin: 22px 6px 0 0; background: repeating-linear-gradient(135deg, var(--ink) 0 6px, transparent 6px 12px); }
+
+  /* 図 */
+  #zuSec { padding: 18px 6px 18px; }
+  #zuSec h2, #zuSec .hint { margin-left: 10px; margin-right: 10px; }
+  .pathbox { position: relative; padding: 6px 30px 4px; }
+  .pathbox.single { padding: 6px 6px 4px; }
+  .prow { display: flex; flex-direction: column; align-items: flex-end; margin-bottom: 34px; }
+  .prow:last-child { margin-bottom: 6px; }
+  .pathbox svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+  .pathbox .cell.inc { position: relative; z-index: 3; }
+  .rowtag { display: flex; font-size: 12px; color: var(--sub); font-weight: 700; margin-bottom: 3px; direction: ltr; }
+  .rowtag.r { justify-content: flex-end; }
+  .rowtag.l { justify-content: flex-start; }
+  .rowtag.both { justify-content: space-between; }
+  .dline { display: flex; gap: 3px; direction: rtl; }
+  .dblk { display: flex; flex-direction: column; min-width: 0; }
+  .dcells { display: flex; gap: 1px; }
+  .cell { flex: 1 1 0; min-width: 0; height: 24px; border: 1.5px solid var(--ink); background: var(--paper); }
+  .cell.inc { background: var(--y); font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .cell.bar { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: #f0f0f0; direction: ltr; }
+  .dnum { text-align: center; font-size: 14px; font-weight: 900; margin-top: 2px; direction: ltr; }
+  .zucap { font-size: 13px; color: #333; margin: 10px 10px 0; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <a class="home-link" href="index.html">← 編み算 ホームへ</a>
+  <header class="hero">
+    <p class="eyebrow">分散減らし目の計算と図</p>
+    <h1><span class="mark">分散減らし目、どこでする？</span></h1>
+  </header>
+  <p class="lead">「何目から何目に」減らすかを入れると、2目一度の位置を均等に割り振って図にします。</p>
+
+  <section>
+    <h2>ご利用の前に</h2>
+    <ul class="notes">
+      <li>編み物の本などで紹介される<strong>「平均計算」</strong>の考え方をもとに、平編みでは両端の目数がそろうように調整しています。目数が2種類になるときは、散らばるように並べています。</li>
+      <li>右上・左上のどちらの2目一度にするかは、編み図に合わせて決めてください。</li>
+      <li>模様編みに合わせて、<span class="wavy">区切りのよい位置に動かしたいとき</span>などは、図を目安に調整してください。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="badge">1</span>編み方</h2>
+    <div class="toggle" role="group" aria-label="編み方">
+      <button type="button" id="modeFlat" aria-pressed="true">平編み</button>
+      <button type="button" id="modeRound" aria-pressed="false">輪編み</button>
+    </div>
+    <p class="explain" id="modeExplain"></p>
+  </section>
+
+  <section>
+    <h2><span class="badge">2</span>目数</h2>
+    <p class="hint">減らす前と、減らしたあとの目数を入れてください。</p>
+    <label class="field" for="nFrom">何目から</label>
+    <div class="input-row"><input type="text" id="nFrom" inputmode="numeric" autocomplete="off"><span class="unit">目</span></div>
+    <label class="field" for="nTo">何目に</label>
+    <div class="input-row"><input type="text" id="nTo" inputmode="numeric" autocomplete="off"><span class="unit">目</span></div>
+    <p class="diffline" id="diffLine" aria-live="polite"></p>
+  </section>
+
+  <section id="result" aria-live="polite">
+    <h2><span class="badge">✓</span>計算結果</h2>
+    <div id="resultBody"><p class="msg">数字を入れると、ここに結果が出ます。</p></div>
+  </section>
+
+  <section id="zuSec" style="display:none">
+    <h2><span class="badge">図</span>減らし目の位置</h2>
+    <p class="hint">黄色の∧が、2目一度の位置です（2目分の幅）。</p>
+    <div id="zu"></div>
+    <p class="zucap" id="zuCap"></p>
+  </section>
+
+  <button type="button" class="clear" id="clearBtn">入力をすべて消す</button>
+
+  <p class="fine">このツールの計算結果は目安です。模様や編み地の都合で、この通りの位置で減らし目をすると編みにくかったり、模様がうまくつながらなかったりすることがあります。その場合は、位置を少しずらすなど、編み図に合わせて調整してください。ご利用はご自身の判断でお願いします。計算結果によって生じたいかなる損害についても、制作者は責任を負いかねます。</p>
+  <div class="foot-stripe" aria-hidden="true"></div>
+</main>
+
+<script>
+// CALC-START
+function toHalf(s) {
+  return String(s).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+}
+function cleanIntText(s) {
+  return toHalf(s).replace(/[^0-9]/g, '');
+}
+function parseInt0(s) {
+  var t = cleanIntText(s);
+  if (t === '') return null;
+  var n = Number(t);
+  return isFinite(n) ? n : null;
+}
+// 減らし目の分散：2目一度に使う目（2目×減らす数）を除いた「編む目」Pを、
+// 2目一度のあいだ・両端の「すき間」に分ける。
+// 平編み：すき間＝減らす数＋1（両端は減らさない。左右の端の目数ができるだけそろうように並べる）
+// 輪編み：すき間＝減らす数（それぞれのすき間のあとで2目一度）
+function centered(i, e, S) { // S個のうちe個を散らして選ぶ（i番目が選ばれるなら1）
+  return Math.floor((2 * (i + 1) * e + S) / (2 * S)) - Math.floor((2 * i * e + S) / (2 * S));
+}
+function bunsan(n, m, mode) {
+  var k = n - m;
+  var G = (mode === 'flat') ? k + 1 : k;
+  var P = n - 2 * k;
+  if (P < 0 || (mode === 'flat' && P < 2)) return { error: 'small', k: k, S: G, P: P };
+  var q = Math.floor(P / G);
+  var r = P % G;
+  var gaps = [], i;
+  if (mode === 'round') {
+    for (i = 0; i < G; i++) gaps.push(q + centered(i, r, G));
+  } else {
+    for (i = 0; i < G; i++) gaps.push(q);
+    var H = Math.floor(G / 2);
+    var center = (G % 2 === 1 && r % 2 === 1) ? 1 : 0;
+    var rr = r - center;
+    var e = Math.floor(rr / 2);
+    var left = rr % 2;
+    var pairs = []; for (i = 0; i < H; i++) pairs.push(0);
+    if (e >= 1) {
+      pairs[0] = 1;
+      var rest = e - 1, cnt = H - 1;
+      for (i = 0; i < cnt; i++) pairs[i + 1] = centered(i, rest, cnt);
+    }
+    for (i = 0; i < H; i++) { gaps[i] += pairs[i]; gaps[G - 1 - i] += pairs[i]; }
+    if (center) gaps[H] += 1;
+    if (left) {
+      var j = H - 1;
+      while (j > 0 && pairs[j] !== 0) j--;
+      gaps[j] += 1;
+    }
+  }
+  return { k: k, S: G, P: P, q: q, r: r, segs: gaps };
+}
+// 手順の文：2目一度の前に編む目数でまとめる（平編みは最後のすき間を除く）
+function summary(res, mode) {
+  var segs = res.segs, q = res.q;
+  var use = (mode === 'flat') ? segs.slice(0, segs.length - 1) : segs;
+  var nl = 0, ns = 0;
+  use.forEach(function (b) { if (b === q + 1) nl++; else ns++; });
+  return {
+    large: nl > 0 ? { plain: q + 1, count: nl } : null,
+    small: ns > 0 ? { plain: q, count: ns } : null,
+    last: (mode === 'flat') ? segs[segs.length - 1] : null
+  };
+}
+// CALC-END
+
+var els = {
+  from: document.getElementById('nFrom'),
+  to: document.getElementById('nTo'),
+  flat: document.getElementById('modeFlat'),
+  round: document.getElementById('modeRound'),
+  explain: document.getElementById('modeExplain'),
+  diff: document.getElementById('diffLine'),
+  body: document.getElementById('resultBody'),
+  zuSec: document.getElementById('zuSec'),
+  zu: document.getElementById('zu'),
+  zuCap: document.getElementById('zuCap'),
+  clear: document.getElementById('clearBtn')
+};
+var mode = 'flat';
+var EXPLAIN = {
+  flat: '往復して編む場合です。両端では減らさず、左右の端の目数ができるだけそろうように、2目一度の位置を分けます。',
+  round: '輪にして編む場合です。端がないので、「減らす目数」と同じ数に分け、それぞれのあとで2目一度をします。段の始まりが、区切りの境目になります。'
+};
+
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function showMsg(text, isError) {
+  els.body.textContent = '';
+  els.body.appendChild(el('p', isError ? 'error' : 'msg', text));
+  els.zuSec.style.display = 'none';
+}
+function setMode(m) {
+  mode = m;
+  els.flat.setAttribute('aria-pressed', m === 'flat' ? 'true' : 'false');
+  els.round.setAttribute('aria-pressed', m === 'round' ? 'true' : 'false');
+  els.explain.textContent = EXPLAIN[m];
+  render();
+}
+
+function decText(p) { return p === 0 ? '2目一度' : p + '目編んで2目一度'; }
+
+function render() {
+  var n = parseInt0(els.from.value);
+  var m = parseInt0(els.to.value);
+  els.diff.textContent = '';
+  els.diff.className = 'diffline';
+
+  if (n === null || m === null) {
+    var any = (n !== null || m !== null);
+    showMsg(any ? (n === null ? '「何目から」を入れると結果が出ます。' : '「何目に」を入れると結果が出ます。') : '数字を入れると、ここに結果が出ます。', false);
+    if (n !== null && m === null) els.diff.textContent = '';
+    return;
+  }
+  if (n <= 0 || m <= 0) { showMsg('0より大きい数字を入れてください。', true); return; }
+  if (m >= n) {
+    els.diff.textContent = (m === n) ? '減る目数が0です。' : '「何目に」が「何目から」より多くなっています。';
+    els.diff.className = 'diffline err';
+    showMsg('減らすときは、「何目に」を「何目から」より少なくしてください。', true);
+    return;
+  }
+  if (n > 2000) { showMsg('目数が大きすぎます。2000目以下で入れてください。', true); return; }
+
+  var k = n - m;
+  els.diff.textContent = '－' + k + '目 減らします';
+
+  var res = bunsan(n, m, mode);
+  if (res.error) {
+    showMsg('この目数は、1回では計算できません。元の目数（' + n + '目）に対して、減らす目数が多すぎます（2目一度に使う目と、両端の1目ずつを引くと、編む目が足りなくなります）。何回かに分けて減らしてください。', true);
+    return;
+  }
+
+  var sm = summary(res, mode);
+  els.body.textContent = '';
+  els.body.appendChild(el('div', null, '減らし目の位置'));
+  els.body.appendChild(el('div', 'big', '編む目を' + res.S + 'か所に分けます'));
+
+  var r1 = el('div', 'row');
+  r1.appendChild(el('span', null, '分ける数'));
+  r1.appendChild(el('span', null, res.S));
+  els.body.appendChild(r1);
+  var r2 = el('div', 'row');
+  r2.appendChild(el('span', null, '2目一度の前に編む目数'));
+  r2.appendChild(el('span', null, res.q + '目' + (res.r > 0 ? '（' + (res.q + 1) + '目になるところもあります）' : '')));
+  els.body.appendChild(r2);
+
+  var st = el('div', 'steps');
+  st.appendChild(el('p', 'ttl', '【減らし方】'));
+  if (sm.large) st.appendChild(el('p', null, decText(sm.large.plain) + ' … ' + sm.large.count + '回'));
+  if (sm.small) st.appendChild(el('p', null, decText(sm.small.plain) + ' … ' + sm.small.count + '回'));
+  if (sm.last != null) st.appendChild(el('p', null, '最後に ' + sm.last + '目編む'));
+  st.appendChild(el('p', null, '並べる順は、下の図のとおりです。'));
+  els.body.appendChild(st);
+
+  var st2 = el('div', 'steps');
+  st2.appendChild(el('p', 'ttl', '【計算の流れ】'));
+  st2.appendChild(el('p', null, n + '目 − ' + m + '目 ＝ ' + k + '目'));
+  st2.appendChild(el('p', null, '2目 × ' + k + '回 ＝ ' + (2 * k) + '目（2目一度に使う目）'));
+  st2.appendChild(el('p', null, n + '目 − ' + (2 * k) + '目 ＝ ' + res.P + '目（そのほかに編む目）'));
+  st2.appendChild(el('p', null, (mode === 'flat' ? k + '回 ＋ 1 ＝ ' + res.S : k + '回 ＝ ' + res.S) + '（分ける数）'));
+  st2.appendChild(el('p', null, res.P + ' ÷ ' + res.S + ' ＝ ' + res.q + ' 余り ' + res.r));
+  els.body.appendChild(st2);
+
+  drawZu(res, n, m);
+}
+
+/* ---------- 図 ---------- */
+var CAP = 30;       // これより長い区間は帯で表す
+var ONE_ROW = 28;   // これ以下なら1行
+var ROW_T = 22;     // 1行の目安
+
+// b：2目一度の前に編む目数（白マス）。減らす区間は、そのあとに黄色(2目分)
+function plainOf(b, dec) { return b; }
+function wOf(b, dec) { return Math.min(b, CAP) + (dec ? 2 : 0); }
+
+function blockHTML(b, dec) {
+  var w = wOf(b, dec), p = plainOf(b, dec);
+  var h = '<div class="dblk" style="flex:' + w + ' 1 0"><div class="dcells">';
+  if (p > CAP) h += '<div class="cell bar" style="flex:' + CAP + ' 1 0">' + p + '目</div>';
+  else for (var i = 0; i < p; i++) h += '<div class="cell"></div>';
+  if (dec) h += '<div class="cell inc" style="flex:2 1 0">∧</div>';
+  return h + '</div><div class="dnum">' + (p === 0 ? '' : p) + '</div></div>';
+}
+
+function drawZu(res, n, m) {
+  var segs = res.segs, S = res.S;
+  var items = segs.map(function (b, i) { return { b: b, inc: (mode === 'round') ? true : (i < S - 1) }; });
+  var total = items.reduce(function (a, it) { return a + wOf(it.b, it.inc); }, 0);
+
+  var rows = [];
+  if (total <= ONE_ROW) {
+    rows.push(items);
+  } else {
+    var R = Math.ceil(total / ROW_T), target = total / R;
+    var cur = [], cum = 0;
+    items.forEach(function (it) {
+      var w = wOf(it.b, it.inc);
+      if (cur.length > 0 && rows.length < R - 1 && cum + w / 2 > (rows.length + 1) * target) { rows.push(cur); cur = []; }
+      cur.push(it); cum += w;
+    });
+    if (cur.length) rows.push(cur);
+  }
+  var rowW = rows.map(function (r) { return r.reduce(function (a, it) { return a + wOf(it.b, it.inc); }, 0); });
+  var maxW = Math.max.apply(null, rowW);
+  var tagR = (mode === 'flat') ? '右端（編み始め）' : '段の始まり';
+  var tagL = (mode === 'flat') ? '← 左端' : '← 段の終わり';
+
+  var single = rows.length === 1;
+  var h = '<div class="pathbox' + (single ? ' single' : '') + '" id="pbox">';
+  rows.forEach(function (r, i) {
+    var pct = (rowW[i] / maxW * 100).toFixed(2) + '%';
+    h += '<div class="prow">';
+    if (single) {
+      h += '<div class="rowtag both" style="width:100%"><span>' + tagL + '</span><span>' + tagR + '</span></div>';
+    } else {
+      if (i === 0) h += '<div class="rowtag r" style="width:' + pct + '">' + tagR + '</div>';
+      if (i === rows.length - 1) h += '<div class="rowtag l" style="width:' + pct + '">' + tagL + '</div>';
+    }
+    h += '<div class="dline" style="width:' + (single ? '100%' : pct) + '">';
+    r.forEach(function (it) { h += blockHTML(it.b, it.inc); });
+    h += '</div></div>';
+  });
+  h += single ? '</div>' : '<svg></svg></div>';
+  els.zu.innerHTML = h;
+  els.zuSec.style.display = '';
+  els.zuCap.textContent = single
+    ? '右から左へ読みます。白いマスの下の数字は、2目一度の前に編む目数です。'
+    : '右から左へ読みます。行が変わるたびに、また右端から読みます（グレーの線が道すじです）。黒い丸の数字は、行の番号です。白いマスの下の数字は、2目一度の前に編む目数です。';
+  if (!single) drawPath();
+}
+
+function NS(t) { return document.createElementNS('http://www.w3.org/2000/svg', t); }
+function drawPath() {
+  var box = document.getElementById('pbox');
+  if (!box) return;
+  var svg = box.querySelector('svg'); if (!svg) return;
+  svg.innerHTML = '';
+  var cb = box.getBoundingClientRect();
+  var R = [];
+  box.querySelectorAll('.dline').forEach(function (ln) {
+    var r = ln.getBoundingClientRect(), c = ln.querySelector('.dcells').getBoundingClientRect();
+    R.push({ xl: r.left - cb.left, xr: r.right - cb.left, y: c.top - cb.top + c.height / 2, top: r.top - cb.top, bot: r.bottom - cb.top });
+  });
+  var n = R.length, i, d = 'M' + (R[0].xr + 13) + ',' + R[0].y;
+  for (i = 0; i < n; i++) {
+    d += ' L' + R[i].xl + ',' + R[i].y;
+    if (i < n - 1) {
+      var yg = R[i].bot + (R[i + 1].top - R[i].bot) * 0.35;
+      d += ' C' + (R[i].xl - 24) + ',' + R[i].y + ' ' + (R[i].xl - 24) + ',' + yg + ' ' + R[i].xl + ',' + yg;
+      d += ' L' + (R[i].xr + 13) + ',' + yg;
+      d += ' C' + (R[i].xr + 34) + ',' + yg + ' ' + (R[i].xr + 34) + ',' + R[i + 1].y + ' ' + (R[i + 1].xr + 13) + ',' + R[i + 1].y;
+    }
+  }
+  var p = NS('path');
+  p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#8a8a8a');
+  p.setAttribute('stroke-width', '7'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('opacity', '.55');
+  svg.appendChild(p);
+  var last = R[n - 1];
+  var e = NS('circle'); e.setAttribute('cx', last.xl - 9); e.setAttribute('cy', last.y); e.setAttribute('r', 7); e.setAttribute('fill', '#8a8a8a'); e.setAttribute('opacity', '.8'); svg.appendChild(e);
+  R.forEach(function (q, k) {
+    var cx = q.xr + 13;
+    var c = NS('circle'); c.setAttribute('cx', cx); c.setAttribute('cy', q.y); c.setAttribute('r', 10); c.setAttribute('fill', '#111'); svg.appendChild(c);
+    var t = NS('text'); t.setAttribute('x', cx); t.setAttribute('y', q.y + 4); t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', '#fff'); t.setAttribute('font-size', '12'); t.setAttribute('font-weight', '800'); t.textContent = (k + 1); svg.appendChild(t);
+  });
+}
+
+['from', 'to'].forEach(function (id) {
+  var input = els[id];
+  var composing = false;
+  function normalize() {
+    var cleaned = cleanIntText(input.value);
+    if (cleaned !== input.value) input.value = cleaned;
+  }
+  input.addEventListener('compositionstart', function () { composing = true; });
+  input.addEventListener('compositionend', function () { composing = false; normalize(); render(); });
+  input.addEventListener('input', function () {
+    if (!composing) normalize();
+    render();
+  });
+});
+els.flat.addEventListener('click', function () { setMode('flat'); });
+els.round.addEventListener('click', function () { setMode('round'); });
+els.clear.addEventListener('click', function () {
+  els.from.value = ''; els.to.value = '';
+  render();
+});
+window.addEventListener('resize', drawPath);
+window.addEventListener('load', drawPath);
+
+setMode('flat');
+</script>
+</body>
+</html>
